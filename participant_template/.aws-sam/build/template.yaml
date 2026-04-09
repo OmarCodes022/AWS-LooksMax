@@ -1,0 +1,48 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Transform: AWS::Serverless-2016-10-31
+Description: "Workshop participant template \u2014 upload photo, detect faces, publish\
+  \ to looksmax SNS"
+Globals:
+  Function:
+    Runtime: python3.13
+    Timeout: 30
+Resources:
+  ParticipantBucket:
+    Type: AWS::S3::Bucket
+    Properties:
+      BucketName:
+        Fn::Sub: participant-photos-${AWS::AccountId}-${AWS::Region}
+  UploadAndAnalyzeFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: UploadAndAnalyzeFunction
+      Handler: app.handler
+      Policies:
+      - Statement:
+        - Effect: Allow
+          Action:
+          - s3:GetObject
+          Resource:
+            Fn::Sub: arn:aws:s3:::participant-photos-${AWS::AccountId}-${AWS::Region}/*
+        - Effect: Allow
+          Action:
+          - rekognition:DetectFaces
+          Resource: '*'
+        - Effect: Allow
+          Action:
+          - sns:Publish
+          Resource: arn:aws:sns:eu-west-3:*:looksmax-submit
+      Events:
+        S3Upload:
+          Type: S3
+          Properties:
+            Bucket:
+              Ref: ParticipantBucket
+            Events: s3:ObjectCreated:*
+    Metadata:
+      SamResourceId: UploadAndAnalyzeFunction
+Outputs:
+  ParticipantBucketName:
+    Description: Upload your photo to this S3 bucket
+    Value:
+      Ref: ParticipantBucket
