@@ -64,10 +64,11 @@ def score_canthal_tilt(lm, bbox):
     left_outer  = lm.get("leftEyeLeft")  or lm.get("eyeLeft")
     right_outer = lm.get("rightEyeRight") or lm.get("eyeRight")
     if not left_outer or not right_outer:
-        return 50.0, "Canthal tilt data unavailable"
+        return 60.0, "Canthal tilt data unavailable"
 
     tilt = (left_outer["Y"] - right_outer["Y"]) / bbox.get("Height", 1)
-    score = clamp(50 + (tilt / 0.08) * 50)
+    # Neutral tilt (~0) scores 65; positive tilt scores up to 100
+    score = clamp(65 + (tilt / 0.06) * 35)
 
     if tilt > 0.02:
         comment = "Hunter eyes detected"
@@ -83,10 +84,11 @@ def score_eye_symmetry(lm, bbox):
     left_p  = lm.get("leftPupil")  or lm.get("eyeLeft")
     right_p = lm.get("rightPupil") or lm.get("eyeRight")
     if not left_p or not right_p:
-        return 50.0, "Eye symmetry data unavailable"
+        return 65.0, "Eye symmetry data unavailable"
 
     diff = abs(left_p["Y"] - right_p["Y"]) / bbox.get("Height", 1)
-    score = clamp(100 - (diff / 0.12) * 100)
+    # Wider tolerance: diff of 0.03 → ~85, diff of 0.07 → ~65
+    score = clamp(100 - (diff / 0.20) * 100)
 
     if diff < 0.03:
         comment = "Eyes perfectly level"
@@ -101,18 +103,29 @@ def score_eye_symmetry(lm, bbox):
 def score_jawline_definition(lm, bbox):
     mjl = lm.get("midJawlineLeft")
     mjr = lm.get("midJawlineRight")
+    ujl = lm.get("upperJawlineLeft")
+    ujr = lm.get("upperJawlineRight")
     if not mjl or not mjr:
-        return 50.0, "Jawline data unavailable"
+        return 60.0, "Jawline data unavailable"
 
-    jaw_w  = mjr["X"] - mjl["X"]
     face_w = bbox.get("Width", 1)
-    ratio  = jaw_w / face_w
+    mid_ratio = (mjr["X"] - mjl["X"]) / face_w
 
-    score = clamp(100 - abs(ratio - 0.80) / 0.20 * 100)
+    # Upper jawline (cheekbones) vs mid jawline gives a taper ratio:
+    # a strong jaw has mid close to upper width; a weak jaw tapers sharply
+    if ujl and ujr:
+        upper_ratio = (ujr["X"] - ujl["X"]) / face_w
+        taper = mid_ratio / upper_ratio if upper_ratio > 0 else 1.0
+        # Ideal taper ~0.85 (jaw slightly narrower than cheeks)
+        score = clamp(100 - abs(taper - 0.85) / 0.30 * 100)
+    else:
+        # Fallback: mid jaw width alone; realistic ideal ~0.65
+        score = clamp(100 - abs(mid_ratio - 0.65) / 0.35 * 100)
+        taper = mid_ratio
 
-    if ratio > 0.75:
+    if taper > 0.80:
         comment = "Strong jawline definition"
-    elif ratio > 0.55:
+    elif taper > 0.65:
         comment = "Average jaw width"
     else:
         comment = "Narrow jawline detected"
@@ -121,8 +134,8 @@ def score_jawline_definition(lm, bbox):
 
 
 def score_facial_symmetry(lm, bbox):
-    nose = lm.get("nose")
-    cx = nose["X"] if nose else bbox.get("Left", 0) + bbox.get("Width", 1) / 2
+    # Use bbox center — more stable than nose X when face is slightly turned
+    cx = bbox.get("Left", 0) + bbox.get("Width", 1) / 2
     fw = bbox.get("Width", 1)
 
     pairs = [
@@ -140,14 +153,15 @@ def score_facial_symmetry(lm, bbox):
             diffs.append(abs(abs(l["X"] - cx) / fw - abs(r["X"] - cx) / fw))
 
     if not diffs:
-        return 50.0, "Facial symmetry data unavailable"
+        return 65.0, "Facial symmetry data unavailable"
 
     avg = sum(diffs) / len(diffs)
-    score = clamp(100 - (avg / 0.10) * 100)
+    # Wider tolerance: avg of 0.03 → ~80, avg of 0.05 → ~67
+    score = clamp(100 - (avg / 0.15) * 100)
 
     if avg < 0.01:
         comment = "Near-perfect facial symmetry"
-    elif avg < 0.03:
+    elif avg < 0.04:
         comment = "Good facial symmetry"
     else:
         comment = "Asymmetry detected"
@@ -161,29 +175,37 @@ def score_face_ratio(lm, bbox):
     nose   = lm.get("nose")
     chin   = lm.get("chinBottom")
 
-    if brow_l and brow_r and nose and chin:
+    # Use noseLeft/noseRight Y as nose base (more accurate than nose tip for thirds)
+    nose_l = lm.get("noseLeft")
+    nose_r = lm.get("noseRight")
+    nose_base = nose_l or nose_r or nose
+
+    if brow_l and brow_r and nose_base and chin:
         brow_y      = (brow_l["Y"] + brow_r["Y"]) / 2
-        mid_third   = nose["Y"]  - brow_y
-        lower_third = chin["Y"]  - nose["Y"]
+        nose_base_y = (nose_l["Y"] + nose_r["Y"]) / 2 if nose_l and nose_r else nose_base["Y"]
+        mid_third   = nose_base_y - brow_y
+        lower_third = chin["Y"]   - nose_base_y
         if mid_third <= 0:
-            return 50.0, "Facial thirds data invalid"
+            return 60.0, "Facial thirds data invalid"
         ratio = lower_third / mid_third
+        # With nose base as separator, ideal balanced face gives ratio ~1.0
         ideal = 1.0
         diff  = abs(ratio - ideal)
-        score = clamp(100 - (diff / 0.35) * 100)
+        score = clamp(100 - (diff / 0.45) * 100)
 
-        if diff < 0.10:
+        if diff < 0.12:
             comment = "Balanced facial thirds"
         elif ratio > ideal + 0.15:
             comment = "Long lower face"
         else:
             comment = "Short lower face"
     else:
+        # Typical face W:H is ~0.68-0.75, not the golden ratio
         ratio  = bbox.get("Width", 1) / bbox.get("Height", 1)
-        golden = 0.618
-        diff   = abs(ratio - golden)
-        score  = clamp(100 - (diff / golden) * 100)
-        comment = "Near-golden proportions" if diff < 0.05 else "Face ratio off"
+        ideal  = 0.72
+        diff   = abs(ratio - ideal)
+        score  = clamp(100 - (diff / 0.20) * 100)
+        comment = "Near-ideal face shape" if diff < 0.05 else "Face ratio off"
 
     return round(score, 1), comment
 
@@ -192,13 +214,14 @@ def score_interocular_distance(lm, bbox):
     left_p  = lm.get("leftPupil")  or lm.get("eyeLeft")
     right_p = lm.get("rightPupil") or lm.get("eyeRight")
     if not left_p or not right_p:
-        return 50.0, "Interocular data unavailable"
+        return 65.0, "Interocular data unavailable"
 
     iod   = abs(right_p["X"] - left_p["X"])
     ratio = iod / bbox.get("Width", 1)
     ideal = 0.46
     diff  = abs(ratio - ideal)
-    score = clamp(100 - (diff / ideal) * 100)
+    # Fixed denominator avoids over-penalising small deviations
+    score = clamp(100 - (diff / 0.25) * 100)
 
     if diff < 0.05:
         comment = "Ideal eye spacing"

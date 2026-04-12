@@ -17,6 +17,15 @@ def decimal_to_float(obj):
 
 
 def handler(event, context):
+    method = event.get("requestContext", {}).get("http", {}).get("method", "GET")
+
+    if method == "DELETE":
+        entry_id = (event.get("pathParameters") or {}).get("id")
+        if not entry_id:
+            return {"statusCode": 400, "body": json.dumps({"error": "missing id"})}
+        table.delete_item(Key={"id": entry_id})
+        return {"statusCode": 200, "body": json.dumps({"deleted": entry_id})}
+
     items = []
     response = table.scan()
     items.extend(response.get("Items", []))

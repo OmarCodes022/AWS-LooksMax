@@ -323,6 +323,38 @@ body {
   font-style: italic;
 }
 
+/* ── Delete button ───────────────────────────────────────────────────────────── */
+.card-delete {
+  position: absolute;
+  top: 10px;
+  left: 12px;
+  z-index: 20;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  border: none;
+  background: rgba(0,0,0,0.6);
+  color: rgba(255,255,255,0.5);
+  font-size: 0.85rem;
+  line-height: 1;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  opacity: 0;
+  transition: opacity 0.15s, background 0.15s, color 0.15s;
+  backdrop-filter: blur(4px);
+}
+
+.card:hover .card-delete {
+  opacity: 1;
+}
+
+.card-delete:hover {
+  background: rgba(255, 60, 60, 0.75);
+  color: #fff;
+}
+
 /* ── Rank badge ──────────────────────────────────────────────────────────────── */
 .rank {
   position: absolute;
@@ -433,7 +465,8 @@ const EMOTION_EMOJI = {
 };
 
 // ── State ─────────────────────────────────────────────────────────────────────
-const seen = new Set();
+const seen    = new Set();
+const deleted = new Set();
 
 // ── Audio ─────────────────────────────────────────────────────────────────────
 function ping() {
@@ -504,6 +537,7 @@ function buildCard(r, isNew) {
   card.style.setProperty("--tc", tc);
 
   card.innerHTML = `
+    <button class="card-delete" title="Remove">✕</button>
     ${isNew ? '<div class="new-badge">New</div>' : ""}
     <div class="rank"></div>
     <div class="tier-stripe"></div>
@@ -519,6 +553,23 @@ function buildCard(r, isNew) {
       <div class="card-stats">${chipsHtml}</div>
       <div class="metrics">${metricsHtml}</div>
     </div>`;
+
+  card.querySelector(".card-delete").addEventListener("click", async () => {
+    deleted.add(r.id);
+    card.style.transition = "opacity 0.2s, transform 0.2s";
+    card.style.opacity = "0";
+    card.style.transform = "scale(0.93)";
+    setTimeout(() => {
+      card.remove();
+      document.getElementById("count").textContent =
+        document.querySelectorAll(".card").length;
+    }, 200);
+    try {
+      await fetch(`${API_ENDPOINT}/${r.id}`, { method: "DELETE" });
+    } catch(e) {
+      console.warn("[looksmax] delete error:", e);
+    }
+  });
 
   return card;
 }
@@ -571,7 +622,8 @@ async function poll() {
     if (!res.ok) return;
 
     const data    = await res.json();
-    const results = Array.isArray(data) ? data : (data.results ?? []);
+    const results = (Array.isArray(data) ? data : (data.results ?? []))
+      .filter(r => !deleted.has(r.id));
 
     const newIds = new Set();
     for (const r of results) {

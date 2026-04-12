@@ -67,6 +67,7 @@ Resources:
         - '*'
         AllowMethods:
         - GET
+        - DELETE
         - OPTIONS
         AllowHeaders:
         - Content-Type
@@ -83,6 +84,7 @@ Resources:
         - Effect: Allow
           Action:
           - dynamodb:Scan
+          - dynamodb:DeleteItem
           Resource:
             Fn::GetAtt:
             - LookmaxResultsTable
@@ -95,6 +97,13 @@ Resources:
               Ref: LookmaxApi
             Path: /results
             Method: GET
+        DeleteResult:
+          Type: HttpApi
+          Properties:
+            ApiId:
+              Ref: LookmaxApi
+            Path: /results/{id}
+            Method: DELETE
     Metadata:
       SamResourceId: ResultsFunction
 Outputs:

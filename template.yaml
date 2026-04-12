@@ -67,7 +67,7 @@ Resources:
     Properties:
       CorsConfiguration:
         AllowOrigins: ["*"]
-        AllowMethods: [GET, OPTIONS]
+        AllowMethods: [GET, DELETE, OPTIONS]
         AllowHeaders: [Content-Type]
 
   ResultsFunction:
@@ -83,6 +83,7 @@ Resources:
             - Effect: Allow
               Action:
                 - dynamodb:Scan
+                - dynamodb:DeleteItem
               Resource: !GetAtt LookmaxResultsTable.Arn
       Events:
         GetResults:
@@ -91,6 +92,12 @@ Resources:
             ApiId: !Ref LookmaxApi
             Path: /results
             Method: GET
+        DeleteResult:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref LookmaxApi
+            Path: /results/{id}
+            Method: DELETE
 
 Outputs:
   SubmitTopicArn:
