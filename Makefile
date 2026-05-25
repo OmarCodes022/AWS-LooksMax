@@ -3,6 +3,14 @@ TABLE        = looksmax-results
 LOG_RECEIVER = /aws/lambda/rekognition-test-ReceiverFunction-0ZO9LfXWMgKx
 LOG_UPLOAD   = /aws/lambda/participants-stack-UploadAndAnalyzeFunction-saol5bWT9JRe
 
+.PHONY: build deploy clean logs-receiver logs-upload flush participant-deploy
+
+build:
+	sam build
+
+deploy: build
+	sam deploy
+
 logs-receiver:
 	aws logs tail $(LOG_RECEIVER) --region $(REGION) --follow
 
