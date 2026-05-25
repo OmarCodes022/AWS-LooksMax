@@ -19,3 +19,9 @@ env/
 # OS-specific
 .DS_Store
 Thumbs.db
+
+# Editor config
+.vscode/
+.idea/
+*.swp
+*.swo
