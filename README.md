@@ -1,6 +1,6 @@
-# ⚡ AWS Looksmax
+# AWS Looksmax
 
-A serverless workshop where participants upload a selfie and AWS rates their face — live on a leaderboard.
+A serverless workshop where participants upload a selfie and AWS scores their face live on a leaderboard.
 
 Built with S3, Lambda, Rekognition, SNS, DynamoDB, and API Gateway.
 
@@ -10,7 +10,7 @@ Built with S3, Lambda, Rekognition, SNS, DynamoDB, and API Gateway.
 
 ![Architecture diagram](frontend/image.png)
 
-There are two stacks: a **host stack** (deployed once) and a **participant stack** (each attendee deploys their own).
+Two stacks work together: a **host stack** (deployed once by the organizer) and a **participant stack** (each attendee deploys their own copy).
 
 ---
 
