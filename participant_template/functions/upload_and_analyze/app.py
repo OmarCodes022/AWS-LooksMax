@@ -43,7 +43,13 @@ def handler(event, context):
     # and stores the result in DynamoDB for the leaderboard.
     sns.publish(
         TopicArn=TOPIC_ARN,
-        Message=json.dumps({"name": NAME, "face": faces[0], "photo_url": photo_url}, default=str),
+        Message=json.dumps({
+            "name":        NAME,
+            "face":        faces[0],
+            "photo_url":   photo_url,
+            "photo_bucket": bucket,
+            "photo_key":   key,
+        }, default=str),
     )
 
     print(f"Submitted {NAME} — {len(faces[0].get('Landmarks', []))} landmarks detected")
