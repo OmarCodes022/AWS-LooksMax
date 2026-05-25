@@ -11,6 +11,9 @@ build:
 deploy: build
 	sam deploy
 
+clean:
+	rm -rf .aws-sam/build .aws-sam/cache
+
 logs-receiver:
 	aws logs tail $(LOG_RECEIVER) --region $(REGION) --follow
 
