@@ -52,38 +52,6 @@ Two stacks work together: a **host stack** (deployed once by the organizer) and 
 
 ---
 
-## Project structure
-
-```
-.
-├── template.yaml                              # Host SAM stack definition
-├── samconfig.toml                             # Host deploy config (stack: looksmax-host)
-├── Makefile                                   # Build, deploy, log streaming, DB flush
-├── requirements.txt                           # Local dev dependencies
-├── frontend/
-│   ├── wall.html                              # Live leaderboard (open in browser)
-│   └── image.png                             # Architecture diagram
-├── scripts/
-│   └── migrate_photo_refs.py                  # One-time DynamoDB backfill utility
-├── functions/
-│   ├── receiver/
-│   │   ├── app.py                             # SNS handler + DynamoDB write
-│   │   ├── looksmax.py                        # Facial scoring algorithm
-│   │   └── requirements.txt
-│   └── results/
-│       ├── app.py                             # GET + DELETE HTTP API handler
-│       └── requirements.txt
-└── participant_template/
-    ├── template.yaml                          # Participant SAM stack definition
-    ├── samconfig.toml                         # Participant deploy config
-    └── functions/
-        └── upload_and_analyze/
-            ├── app.py                         # S3 event handler: Rekognition + SNS publish
-            └── requirements.txt
-```
-
----
-
 ## Setup
 
 ### Prerequisites
