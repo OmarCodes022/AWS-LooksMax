@@ -98,24 +98,26 @@ sam build && sam deploy
 
 Copy the `ApiEndpoint` value from the stack outputs. Open `frontend/wall.html` and paste it as the value of `API_ENDPOINT` near the top of the script block. Then open the file in a browser to see the live leaderboard.
 
-### Deploy your participant stack
+### 2. Deploy your participant stack
 
-```bash
-cd participant_template
-```
+From inside `participant_template/`, edit `functions/upload_and_analyze/app.py` and fill in the two required values:
 
-Edit `functions/upload_and_analyze/app.py` and set:
 ```python
-NAME      = "your_name"
+NAME      = "your_name"           # your display name on the leaderboard
 TOPIC_ARN = "arn:aws:sns:eu-west-3:<host-account-id>:looksmax-submit"
 ```
 
-Then deploy:
+The host's `SubmitTopicArn` output contains the exact ARN to use.
+
+Then build and deploy:
+
 ```bash
+cd participant_template
 sam build && sam deploy
 ```
 
-Upload your photo to your S3 bucket:
+Upload your photo to your S3 bucket (the bucket name is in the participant stack outputs):
+
 ```bash
 aws s3 cp your_photo.jpg s3://participant-photos-<account-id>-eu-west-3/
 ```
