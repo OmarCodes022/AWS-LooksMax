@@ -1,2 +1,27 @@
 .claude
 .vscode
+
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+*.pyd
+
+# Virtual environment
+.venv/
+venv/
+env/
+
+# AWS SAM build artifacts
+.aws-sam/build/
+.aws-sam/cache/
+
+# OS-specific
+.DS_Store
+Thumbs.db
+
+# Editor config
+.vscode/
+.idea/
+*.swp
+*.swo
