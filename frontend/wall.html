@@ -1,0 +1,647 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>AWS Looksmax — Live Wall</title>
+<style>
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+  --bg:       #04040d;
+  --card-bg:  #07071a;
+  --border:   #111128;
+  --text:     #e8e8ff;
+  --dim:      #44447a;
+  --godtier:  #ffd700;
+  --chad:     #3d8bff;
+  --decent:   #3dcc7a;
+  --average:  #6666aa;
+  --struggle: #ff3d55;
+}
+
+body {
+  background-color: var(--bg);
+  background-image:
+    radial-gradient(ellipse 100% 45% at 50% -5%, rgba(61,139,255,0.09) 0%, transparent 60%),
+    linear-gradient(rgba(61,139,255,0.028) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(61,139,255,0.028) 1px, transparent 1px);
+  background-size: 100% 100%, 64px 64px, 64px 64px;
+  color: var(--text);
+  font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+  min-height: 100vh;
+  overflow-x: hidden;
+}
+
+/* ── Header ─────────────────────────────────────────────────────────────────── */
+#header {
+  position: sticky;
+  top: 0;
+  z-index: 100;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 14px 48px;
+  background: rgba(4, 4, 18, 0.92);
+  border-bottom: 1px solid var(--border);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+}
+
+#title {
+  font-size: 1.7rem;
+  font-weight: 900;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  background: linear-gradient(120deg, #3d8bff 0%, #b044ff 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+  line-height: 1;
+}
+
+.live-badge {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 0.65rem;
+  font-weight: 700;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: #ff4444;
+  margin-top: 5px;
+}
+
+.live-dot {
+  width: 7px; height: 7px;
+  background: #ff4444;
+  border-radius: 50%;
+  animation: blink 1.1s ease-in-out infinite;
+  flex-shrink: 0;
+}
+
+#sub-count {
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: var(--dim);
+  letter-spacing: 0.04em;
+  text-align: right;
+}
+
+#sub-count strong {
+  display: block;
+  font-size: 2.4rem;
+  font-weight: 900;
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.02em;
+  line-height: 1;
+}
+
+/* ── Waiting ─────────────────────────────────────────────────────────────────── */
+#waiting {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 28px;
+  min-height: calc(100vh - 68px);
+}
+
+#waiting.hide { display: none; }
+
+.waiting-label {
+  font-size: 2.4rem;
+  font-weight: 300;
+  color: var(--dim);
+  letter-spacing: 0.06em;
+}
+
+.dots { display: flex; gap: 12px; }
+.dots span {
+  width: 11px; height: 11px;
+  background: var(--chad);
+  border-radius: 50%;
+  animation: dotpulse 1.5s ease-in-out infinite;
+}
+.dots span:nth-child(2) { animation-delay: 0.22s; }
+.dots span:nth-child(3) { animation-delay: 0.44s; }
+
+/* ── Grid ────────────────────────────────────────────────────────────────────── */
+#grid {
+  display: none;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 20px;
+  padding: 28px 48px 52px;
+  align-items: start;
+}
+
+/* ── Card ────────────────────────────────────────────────────────────────────── */
+.card {
+  --tc: var(--average);
+  position: relative;
+  background: var(--card-bg);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+.card.is-new {
+  animation:
+    cardIn   0.45s cubic-bezier(0.175, 0.885, 0.32, 1.275) both,
+    cardGlow 2.2s ease-out 0.35s both;
+}
+
+/* ── Photo ───────────────────────────────────────────────────────────────────── */
+.card-photo {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 3 / 4;
+  background: #0a0a20;
+  overflow: hidden;
+  flex-shrink: 0;
+}
+
+.card-photo img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 30%;
+  display: block;
+}
+
+.card-photo .photo-placeholder {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 4rem;
+  color: var(--border);
+}
+
+/* Gradient overlay at bottom of photo bleeding into card */
+.card-photo::after {
+  content: '';
+  position: absolute;
+  bottom: 0; left: 0; right: 0;
+  height: 55%;
+  background: linear-gradient(to bottom, transparent, var(--card-bg));
+  pointer-events: none;
+}
+
+/* Score floated over bottom of photo */
+.photo-score {
+  position: absolute;
+  bottom: 10px;
+  left: 0; right: 0;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  line-height: 1;
+}
+
+.score-num {
+  font-size: 4.5rem;
+  font-weight: 900;
+  letter-spacing: -0.04em;
+  font-variant-numeric: tabular-nums;
+  color: var(--tc);
+  text-shadow: 0 0 30px var(--tc), 0 2px 8px rgba(0,0,0,0.8);
+  line-height: 1;
+}
+
+.score-tier {
+  font-size: 0.75rem;
+  font-weight: 800;
+  letter-spacing: 0.26em;
+  text-transform: uppercase;
+  color: var(--tc);
+  margin-top: 2px;
+  text-shadow: 0 1px 6px rgba(0,0,0,0.9);
+}
+
+/* Tier stripe at top */
+.tier-stripe {
+  height: 4px;
+  background: var(--tc);
+  box-shadow: 0 0 14px var(--tc);
+  flex-shrink: 0;
+}
+
+/* ── Card body ───────────────────────────────────────────────────────────────── */
+.card-body {
+  padding: 14px 18px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.card-name {
+  font-size: 1.5rem;
+  font-weight: 800;
+  letter-spacing: 0.01em;
+  line-height: 1;
+}
+
+.card-stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px 10px;
+}
+
+.stat-chip {
+  font-size: 0.68rem;
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  color: var(--dim);
+  background: rgba(255,255,255,0.04);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  padding: 2px 7px;
+  white-space: nowrap;
+}
+
+.stat-chip.highlight {
+  color: var(--text);
+  border-color: rgba(255,255,255,0.1);
+}
+
+/* ── Metrics ─────────────────────────────────────────────────────────────────── */
+.metrics {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.metric {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  row-gap: 2px;
+  column-gap: 8px;
+}
+
+.metric-name {
+  font-size: 0.6rem;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--dim);
+}
+
+.metric-score-val {
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: var(--text);
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.metric-bar {
+  grid-column: 1 / -1;
+  height: 3px;
+  background: var(--border);
+  border-radius: 2px;
+  overflow: hidden;
+}
+
+.metric-fill {
+  height: 100%;
+  border-radius: 2px;
+  width: 0%;
+  background: var(--tc);
+  opacity: 0.85;
+  transition: width 0.9s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.metric-comment {
+  grid-column: 1 / -1;
+  font-size: 0.6rem;
+  color: var(--dim);
+  font-style: italic;
+}
+
+/* ── Delete button ───────────────────────────────────────────────────────────── */
+.card-delete {
+  position: absolute;
+  top: 10px;
+  left: 12px;
+  z-index: 20;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  border: none;
+  background: rgba(0,0,0,0.6);
+  color: rgba(255,255,255,0.5);
+  font-size: 0.85rem;
+  line-height: 1;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  opacity: 0;
+  transition: opacity 0.15s, background 0.15s, color 0.15s;
+  backdrop-filter: blur(4px);
+}
+
+.card:hover .card-delete {
+  opacity: 1;
+}
+
+.card-delete:hover {
+  background: rgba(255, 60, 60, 0.75);
+  color: #fff;
+}
+
+/* ── Rank badge ──────────────────────────────────────────────────────────────── */
+.rank {
+  position: absolute;
+  top: 10px;
+  right: 12px;
+  z-index: 10;
+  font-size: 0.7rem;
+  font-weight: 700;
+  color: rgba(255,255,255,0.5);
+  background: rgba(0,0,0,0.55);
+  border-radius: 5px;
+  padding: 2px 7px;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.04em;
+  backdrop-filter: blur(4px);
+}
+
+/* ── NEW badge ───────────────────────────────────────────────────────────────── */
+.new-badge {
+  position: absolute;
+  top: 10px;
+  left: 12px;
+  z-index: 10;
+  background: var(--tc);
+  color: #000;
+  font-size: 0.58rem;
+  font-weight: 900;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  padding: 2px 8px;
+  border-radius: 4px;
+  animation: badgeFade 2.5s ease-out 0.8s both;
+  pointer-events: none;
+}
+
+/* ── Keyframes ───────────────────────────────────────────────────────────────── */
+@keyframes cardIn {
+  from { opacity: 0; transform: translateY(-20px) scale(0.94); }
+  to   { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+@keyframes cardGlow {
+  0%   { box-shadow: 0 0 0 2px var(--tc), 0 0 50px var(--tc); }
+  100% { box-shadow: none; }
+}
+
+@keyframes blink {
+  0%, 100% { opacity: 1; }
+  50%       { opacity: 0.12; }
+}
+
+@keyframes dotpulse {
+  0%, 80%, 100% { transform: scale(0.55); opacity: 0.25; }
+  40%           { transform: scale(1.25); opacity: 1; }
+}
+
+@keyframes badgeFade {
+  0%   { opacity: 1; transform: translateY(0); }
+  70%  { opacity: 1; }
+  100% { opacity: 0; transform: translateY(-4px); }
+}
+
+</style>
+</head>
+<body>
+
+<div id="header">
+  <div>
+    <div id="title">⚡ AWS Looksmax</div>
+    <div class="live-badge"><span class="live-dot"></span>Live</div>
+  </div>
+  <div id="sub-count"><strong id="count">0</strong> submissions</div>
+</div>
+
+<div id="waiting">
+  <div class="waiting-label">Waiting for submissions…</div>
+  <div class="dots"><span></span><span></span><span></span></div>
+</div>
+
+<div id="grid"></div>
+
+<script>
+// ── Config ────────────────────────────────────────────────────────────────────
+const API_ENDPOINT = "https://j9uk9owwp8.execute-api.eu-west-3.amazonaws.com/results";
+const POLL_MS      = 3000;
+
+// ── Constants ─────────────────────────────────────────────────────────────────
+const TIER_COLOR = {
+  Godtier:  "#ffd700",
+  Chad:     "#3d8bff",
+  Decent:   "#3dcc7a",
+  Average:  "#6666aa",
+  Struggle: "#ff3d55",
+};
+
+const METRIC_LABEL = {
+  canthal_tilt:         "Canthal Tilt",
+  eye_symmetry:         "Eye Symmetry",
+  jawline_definition:   "Jawline",
+  facial_symmetry:      "Facial Symmetry",
+  face_ratio:           "Face Ratio",
+  interocular_distance: "Eye Spacing",
+};
+
+const EMOTION_EMOJI = {
+  HAPPY:"😄", SAD:"😢", ANGRY:"😠", SURPRISED:"😮",
+  DISGUSTED:"🤢", CALM:"😐", CONFUSED:"😕", FEAR:"😨",
+};
+
+// ── State ─────────────────────────────────────────────────────────────────────
+const seen    = new Set();
+const deleted = new Set();
+
+// ── Audio ─────────────────────────────────────────────────────────────────────
+function ping() {
+  try {
+    const ctx = new (window.AudioContext || window.webkitAudioContext)();
+    const osc = ctx.createOscillator();
+    const env = ctx.createGain();
+    osc.connect(env);
+    env.connect(ctx.destination);
+    osc.type = "sine";
+    osc.frequency.setValueAtTime(880,  ctx.currentTime);
+    osc.frequency.setValueAtTime(1320, ctx.currentTime + 0.12);
+    env.gain.setValueAtTime(0.18,   ctx.currentTime);
+    env.gain.setValueAtTime(0.18,   ctx.currentTime + 0.12);
+    env.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + 0.45);
+    osc.start();
+    osc.stop(ctx.currentTime + 0.45);
+  } catch(e) {}
+}
+
+// ── Helpers ───────────────────────────────────────────────────────────────────
+function esc(s) {
+  return String(s ?? "")
+    .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+}
+
+// ── Build card ────────────────────────────────────────────────────────────────
+function buildCard(r, isNew) {
+  const lm    = r.looksmax || {};
+  const score = lm.total_score ?? 0;
+  const tier  = lm.tier ?? "Average";
+  const tc    = TIER_COLOR[tier] ?? TIER_COLOR.Average;
+  const em    = r.dominant_emotion ?? {};
+  const ar    = r.age_range ?? {};
+  const smile = r.smile ?? {};
+
+  // Stats chips
+  const chips = [
+    ar.Low  != null  ? `${ar.Low}–${ar.High} yrs`                                    : null,
+    em.type          ? `${EMOTION_EMOJI[em.type] ?? ""} ${em.type.toLowerCase()}`     : null,
+    smile.value != null ? (smile.value ? "smiling" : "not smiling")                   : null,
+  ].filter(Boolean);
+
+  // Metric rows
+  let metricsHtml = "";
+  for (const [key, label] of Object.entries(METRIC_LABEL)) {
+    const m = lm.metrics?.[key];
+    if (!m) continue;
+    const pct = Math.round(m.score ?? 0);
+    metricsHtml += `
+      <div class="metric">
+        <span class="metric-name">${label}</span>
+        <span class="metric-score-val">${pct}</span>
+        <div class="metric-bar"><div class="metric-fill" data-w="${pct}"></div></div>
+        <span class="metric-comment">${esc(m.comment)}</span>
+      </div>`;
+  }
+
+  const photoHtml = r.photo_url
+    ? `<img src="${esc(r.photo_url)}" alt="${esc(r.name)}" loading="lazy">`
+    : `<div class="photo-placeholder">👤</div>`;
+
+  const chipsHtml = chips.map(c => `<span class="stat-chip">${esc(c)}</span>`).join("");
+
+  const card = document.createElement("div");
+  card.className = "card" + (isNew ? " is-new" : "");
+  card.dataset.id = r.id;
+  card.style.setProperty("--tc", tc);
+
+  card.innerHTML = `
+    <button class="card-delete" title="Remove">✕</button>
+    ${isNew ? '<div class="new-badge">New</div>' : ""}
+    <div class="rank"></div>
+    <div class="tier-stripe"></div>
+    <div class="card-photo">
+      ${photoHtml}
+      <div class="photo-score">
+        <span class="score-num">${score.toFixed(1)}</span>
+        <span class="score-tier">${esc(tier)}</span>
+      </div>
+    </div>
+    <div class="card-body">
+      <div class="card-name">${esc(r.name)}</div>
+      <div class="card-stats">${chipsHtml}</div>
+      <div class="metrics">${metricsHtml}</div>
+    </div>`;
+
+  card.querySelector(".card-delete").addEventListener("click", async () => {
+    deleted.add(r.id);
+    card.style.transition = "opacity 0.2s, transform 0.2s";
+    card.style.opacity = "0";
+    card.style.transform = "scale(0.93)";
+    setTimeout(() => {
+      card.remove();
+      document.getElementById("count").textContent =
+        document.querySelectorAll(".card").length;
+    }, 200);
+    try {
+      await fetch(`${API_ENDPOINT}/${r.id}`, { method: "DELETE" });
+    } catch(e) {
+      console.warn("[looksmax] delete error:", e);
+    }
+  });
+
+  return card;
+}
+
+// ── Render ────────────────────────────────────────────────────────────────────
+function render(results, newIds) {
+  const grid    = document.getElementById("grid");
+  const waiting = document.getElementById("waiting");
+
+  if (!results.length) {
+    waiting.classList.remove("hide");
+    grid.style.display = "none";
+    return;
+  }
+
+  waiting.classList.add("hide");
+  grid.style.display = "grid";
+
+  const sorted = [...results].sort((a, b) =>
+    (b.looksmax?.total_score ?? 0) - (a.looksmax?.total_score ?? 0)
+  );
+
+  sorted.forEach((r, idx) => {
+    const isNew = newIds.has(r.id);
+    let card = grid.querySelector(`[data-id="${r.id}"]`);
+
+    if (!card) {
+      card = buildCard(r, isNew);
+      grid.appendChild(card);
+
+      // Stagger metric bar fills after card enters
+      card.querySelectorAll(".metric-fill").forEach((fill, i) => {
+        setTimeout(() => { fill.style.width = fill.dataset.w + "%"; }, 150 + i * 70);
+      });
+
+      setTimeout(() => card.classList.remove("is-new"), 3000);
+    }
+
+    card.style.order = idx;
+    card.querySelector(".rank").textContent = `#${idx + 1}`;
+  });
+
+  document.getElementById("count").textContent = results.length;
+}
+
+// ── Poll ──────────────────────────────────────────────────────────────────────
+async function poll() {
+  try {
+    const res = await fetch(API_ENDPOINT, { cache: "no-store" });
+    if (!res.ok) return;
+
+    const data    = await res.json();
+    const results = (Array.isArray(data) ? data : (data.results ?? []))
+      .filter(r => !deleted.has(r.id));
+
+    const newIds = new Set();
+    for (const r of results) {
+      if (!seen.has(r.id)) {
+        seen.add(r.id);
+        newIds.add(r.id);
+      }
+    }
+
+    if (newIds.size > 0) ping();
+    render(results, newIds);
+  } catch(e) {
+    console.warn("[looksmax] poll error:", e);
+  }
+}
+
+poll();
+setInterval(poll, POLL_MS);
+</script>
+</body>
+</html>
