@@ -14,6 +14,9 @@ deploy: build
 clean:
 	rm -rf .aws-sam/build .aws-sam/cache
 
+participant-deploy:
+	cd participant_template && sam build && sam deploy
+
 logs-receiver:
 	aws logs tail $(LOG_RECEIVER) --region $(REGION) --follow
 
