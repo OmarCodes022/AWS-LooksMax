@@ -136,6 +136,9 @@ make build
 # Build and deploy the host stack
 make deploy
 
+# Build and deploy the participant stack
+make participant-deploy
+
 # Stream live Lambda logs
 make logs-receiver
 make logs-upload
