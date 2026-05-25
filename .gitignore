@@ -11,3 +11,7 @@ __pycache__/
 .venv/
 venv/
 env/
+
+# AWS SAM build artifacts
+.aws-sam/build/
+.aws-sam/cache/
