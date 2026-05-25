@@ -8,7 +8,7 @@ Built with S3, Lambda, Rekognition, SNS, DynamoDB, and API Gateway.
 
 ## Architecture
 
-<img width="1805" height="950" alt="image" src="https://github.com/user-attachments/assets/b5277da6-8da5-40eb-a5a7-62c6b7172f4f" />
+![Architecture diagram](frontend/image.png)
 
 There are two stacks: a **host stack** (deployed once) and a **participant stack** (each attendee deploys their own).
 
@@ -56,8 +56,11 @@ There are two stacks: a **host stack** (deployed once) and a **participant stack
 .
 ├── template.yaml                          # Host stack (SAM)
 ├── samconfig.toml                         # Host deploy config
-├── wall.html                              # Live leaderboard frontend
-├── Makefile                               # Helpers: logs, flush DB
+├── Makefile                               # Helpers: build, deploy, logs, flush DB
+├── frontend/
+│   └── wall.html                          # Live leaderboard frontend
+├── scripts/
+│   └── migrate_photo_refs.py              # One-time DynamoDB migration utility
 ├── functions/
 │   ├── receiver/
 │   │   ├── app.py                         # SNS handler + DynamoDB write
@@ -86,7 +89,7 @@ There are two stacks: a **host stack** (deployed once) and a **participant stack
 sam build && sam deploy
 ```
 
-Note the API endpoint from the outputs — paste it into `wall.html` as `API_ENDPOINT`.
+Note the API endpoint from the outputs — paste it into `frontend/wall.html` as `API_ENDPOINT`.
 
 ### Deploy your participant stack
 
