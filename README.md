@@ -1,36 +1,27 @@
 # AWS Looksmax
 
-A serverless workshop where participants upload a selfie and AWS scores their face live on a leaderboard.
-
-Built with S3, Lambda, Rekognition, SNS, DynamoDB, and API Gateway.
-
----
-
-## Architecture
+**AWS Looksmax** is a live facial scoring leaderboard built for cloud workshops. Participants upload a selfie, Amazon Rekognition analyzes their face, and a custom algorithm scores them across 6 metrics in real time. Results appear instantly on a shared wall for everyone to see.
 
 ![Architecture diagram](assets/image.png)
-
-Two stacks work together: a **host stack** (deployed once by the organizer) and a **participant stack** (each attendee deploys their own copy).
 
 ---
 
 ## How it works
 
-### Participant flow
+Two stacks run together: a **host stack** deployed once by the organizer, and a **participant stack** each attendee deploys themselves.
 
-1. Participant deploys `participant_template/` -- creates a personal S3 bucket and a Lambda
-2. Participant uploads their photo to their S3 bucket via the AWS console or CLI
-3. S3 triggers `UploadAndAnalyzeFunction`, which:
-   - Reads the image from S3
-   - Calls **Amazon Rekognition** `DetectFaces` to extract facial landmarks, emotions, age range, and smile confidence
-   - Generates a presigned S3 URL for the photo (12 hr expiry)
-   - Publishes name + face data + photo URL to the host's shared **SNS topic**
+### Participant side
 
-### Host flow
+1. Participant deploys `participant_template/` - creates a personal S3 bucket and Lambda
+2. Participant uploads their photo to their S3 bucket
+3. Lambda calls **Rekognition** to extract facial landmarks, emotions, age, and smile confidence
+4. Results are published to the host's shared **SNS topic**
 
-1. SNS triggers `ReceiverFunction`, which runs the looksmax algorithm:
+### Host side
+
+1. **ReceiverFunction** picks up the SNS message and runs the looksmax algorithm:
    - Corrects landmarks for head roll
-   - Scores 6 facial metrics with weighted averaging:
+   - Scores 6 facial metrics:
 
    | Metric | Weight |
    |--------|--------|
@@ -44,11 +35,11 @@ Two stacks work together: a **host stack** (deployed once by the organizer) and 
    - Assigns a tier: **Godtier** (90+) / **Chad** (75+) / **Decent** (60+) / **Average** (45+) / **Struggle** (0+)
    - Writes the result to **DynamoDB**
 
-2. `ResultsFunction` serves the leaderboard via HTTP API Gateway:
-   - `GET /results`: returns all entries sorted by score
-   - `DELETE /results/{id}`: removes an entry
+2. **ResultsFunction** serves the leaderboard over HTTP:
+   - `GET /results` - all entries sorted by score
+   - `DELETE /results/{id}` - remove an entry
 
-3. `frontend/wall.html` is the live leaderboard. Open it in a browser - it polls every 3 seconds and displays ranked cards with photo, metric bars, tier badge, emotion, and age. The host can delete any card in real time.
+3. `frontend/wall.html` is the live leaderboard - open it in a browser, it polls every 3 seconds and shows ranked cards with photo, score, tier, metric bars, emotion, and age. The host can delete any card in real time.
 
 ---
 
@@ -57,37 +48,33 @@ Two stacks work together: a **host stack** (deployed once by the organizer) and 
 ### Prerequisites
 
 - AWS CLI configured with credentials
-- [AWS SAM CLI](https://docs.aws.amazon.com/serverless-application-model/latest/developerguide/install-sam-cli.html) installed
+- [AWS SAM CLI](https://docs.aws.amazon.com/serverless-application-model/latest/developerguide/install-sam-cli.html)
 
 ### 1. Deploy the host stack
-
-Run once from the repo root:
 
 ```bash
 sam build && sam deploy
 ```
 
-Copy the `ApiEndpoint` value from the stack outputs. Open `frontend/wall.html` and paste it as the value of `API_ENDPOINT` near the top of the script block. Then open the file in a browser to see the live leaderboard.
+Copy the `ApiEndpoint` from the stack outputs. Open `frontend/wall.html` and set it as `API_ENDPOINT` near the top of the script, then open the file in a browser.
 
-### 2. Deploy your participant stack
+### 2. Deploy a participant stack
 
-From inside `participant_template/`, edit `functions/upload_and_analyze/app.py` and fill in the two required values:
+Edit `participant_template/functions/upload_and_analyze/app.py` and fill in:
 
 ```python
-NAME      = "your_name"           # your display name on the leaderboard
+NAME      = "your_name"
 TOPIC_ARN = "arn:aws:sns:eu-west-3:<host-account-id>:looksmax-submit"
 ```
 
-The host's `SubmitTopicArn` output contains the exact ARN to use.
-
-Then build and deploy:
+The host's `SubmitTopicArn` stack output has the exact ARN.
 
 ```bash
 cd participant_template
 sam build && sam deploy
 ```
 
-Upload your photo to your S3 bucket (the bucket name is in the participant stack outputs):
+Then upload a photo:
 
 ```bash
 aws s3 cp your_photo.jpg s3://participant-photos-<account-id>-eu-west-3/
@@ -98,34 +85,20 @@ aws s3 cp your_photo.jpg s3://participant-photos-<account-id>-eu-west-3/
 ## Host utilities
 
 ```bash
-# Build the host stack
-make build
-
-# Build and deploy the host stack
-make deploy
-
-# Build and deploy the participant stack
-make participant-deploy
-
-# Stream live Lambda logs
-make logs-receiver
-make logs-upload
-
-# Wipe all entries from DynamoDB
-make flush
-
-# Remove local .aws-sam build artifacts
-make clean
+make build             # Build the host stack
+make deploy            # Build and deploy the host stack
+make participant-deploy # Build and deploy the participant stack
+make logs-receiver     # Stream receiver Lambda logs
+make logs-upload       # Stream upload Lambda logs
+make flush             # Wipe all DynamoDB entries
+make clean             # Remove local .aws-sam artifacts
 ```
 
 ### One-time migration
 
-If you have existing DynamoDB records with expired presigned URLs (missing `photo_bucket`/`photo_key`), run the backfill script:
+If you have existing DynamoDB records with expired presigned URLs (missing `photo_bucket`/`photo_key`):
 
 ```bash
-# Preview what would be updated
-python scripts/migrate_photo_refs.py --dry-run
-
-# Apply
-python scripts/migrate_photo_refs.py
+python scripts/migrate_photo_refs.py --dry-run  # preview
+python scripts/migrate_photo_refs.py             # apply
 ```
