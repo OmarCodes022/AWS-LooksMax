@@ -8,7 +8,7 @@ Built with S3, Lambda, Rekognition, SNS, DynamoDB, and API Gateway.
 
 ## Architecture
 
-[![Architecture Diagram](https://lucid.app/lucidchart/c1252f86-b6a2-40b6-9621-9993e2338e10/edit?viewport_loc=245%2C-134%2C1923%2C1213%2Cpage1&invitationId=inv_fa40f95e-917b-4b1d-91f7-901153882f78)](https://lucid.app/lucidchart/c1252f86-b6a2-40b6-9621-9993e2338e10/edit?viewport_loc=245%2C-134%2C1923%2C1213%2Cpage1&invitationId=inv_fa40f95e-917b-4b1d-91f7-901153882f78)
+<img width="1805" height="950" alt="image" src="https://github.com/user-attachments/assets/b5277da6-8da5-40eb-a5a7-62c6b7172f4f" />
 
 There are two stacks: a **host stack** (deployed once) and a **participant stack** (each attendee deploys their own).
 
