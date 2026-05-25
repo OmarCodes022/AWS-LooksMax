@@ -15,3 +15,7 @@ env/
 # AWS SAM build artifacts
 .aws-sam/build/
 .aws-sam/cache/
+
+# OS-specific
+.DS_Store
+Thumbs.db
