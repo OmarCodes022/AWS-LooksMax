@@ -4,6 +4,7 @@ from decimal import Decimal
 import boto3
 
 table = boto3.resource("dynamodb").Table(os.environ["TABLE_NAME"])
+s3    = boto3.client("s3")
 
 
 def decimal_to_float(obj):
@@ -35,6 +36,16 @@ def handler(event, context):
         items.extend(response.get("Items", []))
 
     items.sort(key=lambda x: x.get("timestamp", ""), reverse=True)
+
+    for item in items:
+        bucket = item.get("photo_bucket")
+        key    = item.get("photo_key")
+        if bucket and key:
+            item["photo_url"] = s3.generate_presigned_url(
+                "get_object",
+                Params={"Bucket": bucket, "Key": key},
+                ExpiresIn=3600,
+            )
 
     return {
         "statusCode": 200,

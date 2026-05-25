@@ -1,5 +1,6 @@
 import json
 import logging
+import re
 import uuid
 import os
 from datetime import datetime, timezone
@@ -24,7 +25,7 @@ def floats_to_decimal(obj):
     return obj
 
 
-def process(name, face, photo_url=""):
+def process(name, face, photo_url="", photo_bucket="", photo_key=""):
     logger.info(f"[PROCESS] name={name} has_photo={'yes' if photo_url else 'no'} landmarks={len(face.get('Landmarks', []))}")
 
     looksmax = compute_looksmax(face)
@@ -39,7 +40,9 @@ def process(name, face, photo_url=""):
         "id":        str(uuid.uuid4()),
         "timestamp": datetime.now(timezone.utc).isoformat(),
         "name":      name,
-        "photo_url": photo_url,
+        "photo_url":    photo_url,
+        "photo_bucket": photo_bucket,
+        "photo_key":    photo_key,
         "looksmax":  looksmax,
         "dominant_emotion": {
             "type":       dominant_emotion.get("Type"),
@@ -65,7 +68,19 @@ def handler(event, _context):
             body = json.loads(record["Sns"]["Message"])
             name = body.get("name")
             face = body.get("face")
-            photo_url = body.get("photo_url", "")
+            photo_url    = body.get("photo_url", "")
+            photo_bucket = body.get("photo_bucket", "")
+            photo_key    = body.get("photo_key", "")
+
+            # Fallback: parse bucket/key from presigned URL if participant
+            # hasn't redeployed their template yet
+            if photo_url and not photo_bucket:
+                m = re.match(r"https://([^.]+)\.s3\.[^.]+\.amazonaws\.com/(.+?)(\?|$)", photo_url)
+                if not m:
+                    m = re.match(r"https://s3\.[^.]+\.amazonaws\.com/([^/]+)/(.+?)(\?|$)", photo_url)
+                if m:
+                    photo_bucket = m.group(1)
+                    photo_key    = m.group(2)
 
             logger.info(f"[HANDLER] name={name!r} has_face={face is not None} has_photo={bool(photo_url)}")
 
@@ -73,7 +88,7 @@ def handler(event, _context):
                 logger.warning(f"[HANDLER] skipping — missing name or face")
                 continue
 
-            process(name, face, photo_url)
+            process(name, face, photo_url, photo_bucket, photo_key)
 
         except Exception as e:
             logger.exception(f"[HANDLER] failed on record {i+1}: {e}")
