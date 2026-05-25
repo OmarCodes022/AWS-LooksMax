@@ -85,6 +85,10 @@ Resources:
                 - dynamodb:Scan
                 - dynamodb:DeleteItem
               Resource: !GetAtt LookmaxResultsTable.Arn
+            - Effect: Allow
+              Action:
+                - s3:GetObject
+              Resource: "arn:aws:s3:::participant-photos-*/*"
       Events:
         GetResults:
           Type: HttpApi
