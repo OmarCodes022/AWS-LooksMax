@@ -17,21 +17,23 @@ Two stacks work together: a **host stack** (deployed once by the organizer) and 
 ## How it works
 
 ### Participant flow
-1. Participant deploys `participant_template/` — creates an S3 bucket and a Lambda
+
+1. Participant deploys `participant_template/` -- creates a personal S3 bucket and a Lambda
 2. Participant uploads their photo to their S3 bucket via the AWS console or CLI
 3. S3 triggers `UploadAndAnalyzeFunction`, which:
    - Reads the image from S3
    - Calls **Amazon Rekognition** `DetectFaces` to extract facial landmarks, emotions, age range, and smile confidence
-   - Generates a presigned S3 URL for the photo (12hr expiry)
+   - Generates a presigned S3 URL for the photo (12 hr expiry)
    - Publishes name + face data + photo URL to the host's shared **SNS topic**
 
 ### Host flow
+
 1. SNS triggers `ReceiverFunction`, which runs the looksmax algorithm:
    - Corrects landmarks for head roll
    - Scores 6 facial metrics with weighted averaging:
 
    | Metric | Weight |
-   |---|---|
+   |--------|--------|
    | Canthal Tilt | 20% |
    | Jawline Definition | 20% |
    | Facial Symmetry | 20% |
@@ -39,14 +41,14 @@ Two stacks work together: a **host stack** (deployed once by the organizer) and 
    | Interocular Distance | 15% |
    | Face Ratio | 10% |
 
-   - Assigns a tier: **Godtier** / **Chad** / **Decent** / **Average** / **Struggle**
+   - Assigns a tier: **Godtier** (90+) / **Chad** (75+) / **Decent** (60+) / **Average** (45+) / **Struggle** (0+)
    - Writes the result to **DynamoDB**
 
 2. `ResultsFunction` serves the leaderboard via HTTP API Gateway:
-   - `GET /results` — returns all entries
-   - `DELETE /results/{id}` — removes an entry
+   - `GET /results` -- returns all entries sorted by score
+   - `DELETE /results/{id}` -- removes an entry
 
-3. `wall.html` is the live leaderboard — it polls every 3 seconds and displays cards sorted by score, with photo, metric bars, tier, emotion, and age range. The host can ✕ any card to delete it from the DB in real time.
+3. `frontend/wall.html` is the live leaderboard. Open it in a browser -- it polls every 3 seconds and displays ranked cards with photo, metric bars, tier badge, emotion, and age. The host can delete any card in real time.
 
 ---
 
