@@ -127,10 +127,31 @@ aws s3 cp your_photo.jpg s3://participant-photos-<account-id>-eu-west-3/
 ## Host utilities
 
 ```bash
+# Build the host stack
+make build
+
+# Build and deploy the host stack
+make deploy
+
 # Stream live Lambda logs
 make logs-receiver
 make logs-upload
 
 # Wipe all entries from DynamoDB
 make flush
+
+# Remove local .aws-sam build artifacts
+make clean
+```
+
+### One-time migration
+
+If you have existing DynamoDB records with expired presigned URLs (missing `photo_bucket`/`photo_key`), run the backfill script:
+
+```bash
+# Preview what would be updated
+python scripts/migrate_photo_refs.py --dry-run
+
+# Apply
+python scripts/migrate_photo_refs.py
 ```
