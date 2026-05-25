@@ -8,7 +8,7 @@ Built with S3, Lambda, Rekognition, SNS, DynamoDB, and API Gateway.
 
 ## Architecture
 
-![Architecture diagram](frontend/image.png)
+![Architecture diagram](assets/image.png)
 
 Two stacks work together: a **host stack** (deployed once by the organizer) and a **participant stack** (each attendee deploys their own copy).
 
@@ -49,38 +49,6 @@ Two stacks work together: a **host stack** (deployed once by the organizer) and 
    - `DELETE /results/{id}`: removes an entry
 
 3. `frontend/wall.html` is the live leaderboard. Open it in a browser - it polls every 3 seconds and displays ranked cards with photo, metric bars, tier badge, emotion, and age. The host can delete any card in real time.
-
----
-
-## Project structure
-
-```
-.
-├── template.yaml                              # Host SAM stack definition
-├── samconfig.toml                             # Host deploy config (stack: looksmax-host)
-├── Makefile                                   # Build, deploy, log streaming, DB flush
-├── requirements.txt                           # Local dev dependencies
-├── frontend/
-│   ├── wall.html                              # Live leaderboard (open in browser)
-│   └── image.png                             # Architecture diagram
-├── scripts/
-│   └── migrate_photo_refs.py                  # One-time DynamoDB backfill utility
-├── functions/
-│   ├── receiver/
-│   │   ├── app.py                             # SNS handler + DynamoDB write
-│   │   ├── looksmax.py                        # Facial scoring algorithm
-│   │   └── requirements.txt
-│   └── results/
-│       ├── app.py                             # GET + DELETE HTTP API handler
-│       └── requirements.txt
-└── participant_template/
-    ├── template.yaml                          # Participant SAM stack definition
-    ├── samconfig.toml                         # Participant deploy config
-    └── functions/
-        └── upload_and_analyze/
-            ├── app.py                         # S3 event handler: Rekognition + SNS publish
-            └── requirements.txt
-```
 
 ---
 
