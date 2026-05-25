@@ -45,10 +45,10 @@ Two stacks work together: a **host stack** (deployed once by the organizer) and 
    - Writes the result to **DynamoDB**
 
 2. `ResultsFunction` serves the leaderboard via HTTP API Gateway:
-   - `GET /results` -- returns all entries sorted by score
-   - `DELETE /results/{id}` -- removes an entry
+   - `GET /results`: returns all entries sorted by score
+   - `DELETE /results/{id}`: removes an entry
 
-3. `frontend/wall.html` is the live leaderboard. Open it in a browser -- it polls every 3 seconds and displays ranked cards with photo, metric bars, tier badge, emotion, and age. The host can delete any card in real time.
+3. `frontend/wall.html` is the live leaderboard. Open it in a browser - it polls every 3 seconds and displays ranked cards with photo, metric bars, tier badge, emotion, and age. The host can delete any card in real time.
 
 ---
 
@@ -61,7 +61,8 @@ Two stacks work together: a **host stack** (deployed once by the organizer) and 
 ├── Makefile                                   # Build, deploy, log streaming, DB flush
 ├── requirements.txt                           # Local dev dependencies
 ├── frontend/
-│   └── wall.html                              # Live leaderboard (open in browser)
+│   ├── wall.html                              # Live leaderboard (open in browser)
+│   └── image.png                             # Architecture diagram
 ├── scripts/
 │   └── migrate_photo_refs.py                  # One-time DynamoDB backfill utility
 ├── functions/
@@ -134,6 +135,9 @@ make build
 
 # Build and deploy the host stack
 make deploy
+
+# Build and deploy the participant stack
+make participant-deploy
 
 # Stream live Lambda logs
 make logs-receiver
