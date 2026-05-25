@@ -84,16 +84,19 @@ Two stacks work together: a **host stack** (deployed once by the organizer) and 
 ## Setup
 
 ### Prerequisites
-- AWS CLI configured
-- [AWS SAM CLI](https://docs.aws.amazon.com/serverless-application-model/latest/developerguide/install-sam-cli.html)
 
-### Deploy the host stack (run once)
+- AWS CLI configured with credentials
+- [AWS SAM CLI](https://docs.aws.amazon.com/serverless-application-model/latest/developerguide/install-sam-cli.html) installed
+
+### 1. Deploy the host stack
+
+Run once from the repo root:
 
 ```bash
 sam build && sam deploy
 ```
 
-Note the API endpoint from the outputs — paste it into `frontend/wall.html` as `API_ENDPOINT`.
+Copy the `ApiEndpoint` value from the stack outputs. Open `frontend/wall.html` and paste it as the value of `API_ENDPOINT` near the top of the script block. Then open the file in a browser to see the live leaderboard.
 
 ### Deploy your participant stack
 
