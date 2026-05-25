@@ -61,7 +61,8 @@ Two stacks work together: a **host stack** (deployed once by the organizer) and 
 ├── Makefile                                   # Build, deploy, log streaming, DB flush
 ├── requirements.txt                           # Local dev dependencies
 ├── frontend/
-│   └── wall.html                              # Live leaderboard (open in browser)
+│   ├── wall.html                              # Live leaderboard (open in browser)
+│   └── image.png                             # Architecture diagram
 ├── scripts/
 │   └── migrate_photo_refs.py                  # One-time DynamoDB backfill utility
 ├── functions/
