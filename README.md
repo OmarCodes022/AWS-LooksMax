@@ -1,23 +1,44 @@
-# AWS Looksmax
+<div align="center">
 
-**AWS Looksmax** is a live facial scoring leaderboard built for cloud workshops. Participants upload a selfie, Amazon Rekognition analyzes their face, and a custom algorithm scores them across 6 metrics in real time. Results appear instantly on a shared wall for everyone to see.
+# ⚡ AWS Looksmax
+
+**Upload a selfie. Get rated live by Amazon Rekognition. Watch the leaderboard fight it out.**
+
+A live facial scoring leaderboard built for cloud workshops: every attendee deploys their own stack, uploads a photo, and lands on a shared wall in real time.
+
+![AWS Lambda](https://img.shields.io/badge/AWS_Lambda-FF9900?logo=awslambda&logoColor=white)
+![Amazon Rekognition](https://img.shields.io/badge/Amazon_Rekognition-01A88D?logo=amazonwebservices&logoColor=white)
+![Amazon SNS](https://img.shields.io/badge/Amazon_SNS-FF4F8B?logo=amazonsqs&logoColor=white)
+![DynamoDB](https://img.shields.io/badge/DynamoDB-4053D6?logo=amazondynamodb&logoColor=white)
+![AWS SAM](https://img.shields.io/badge/IaC-AWS_SAM-232F3E?logo=amazonwebservices&logoColor=white)
+![Python](https://img.shields.io/badge/Python_3.13-3776AB?logo=python&logoColor=white)
 
 ![Architecture diagram](assets/image.png)
 
+**Selfie → S3 → Rekognition → SNS → scoring Lambda → DynamoDB → live wall**
+
+![Godtier](https://img.shields.io/badge/Godtier-90%2B-a855f7)
+![Chad](https://img.shields.io/badge/Chad-75%2B-3b82f6)
+![Decent](https://img.shields.io/badge/Decent-60%2B-22c55e)
+![Average](https://img.shields.io/badge/Average-45%2B-eab308)
+![Struggle](https://img.shields.io/badge/Struggle-0%2B-ef4444)
+
+</div>
+
 ---
 
-## How it works
+## 🧩 How it works
 
 Two stacks run together: a **host stack** deployed once by the organizer, and a **participant stack** each attendee deploys themselves.
 
-### Participant side
+### 🙋 Participant side
 
-1. Participant deploys `participant_template/` - creates a personal S3 bucket and Lambda
+1. Participant deploys `participant_template/`: creates a personal S3 bucket and Lambda
 2. Participant uploads their photo to their S3 bucket
 3. Lambda calls **Rekognition** to extract facial landmarks, emotions, age, and smile confidence
 4. Results are published to the host's shared **SNS topic**
 
-### Host side
+### 🖥️ Host side
 
 1. **ReceiverFunction** picks up the SNS message and runs the looksmax algorithm:
    - Corrects landmarks for head roll
@@ -36,14 +57,14 @@ Two stacks run together: a **host stack** deployed once by the organizer, and a 
    - Writes the result to **DynamoDB**
 
 2. **ResultsFunction** serves the leaderboard over HTTP:
-   - `GET /results` - all entries sorted by score
-   - `DELETE /results/{id}` - remove an entry
+   - `GET /results`: all entries sorted by score
+   - `DELETE /results/{id}`: remove an entry
 
-3. `frontend/wall.html` is the live leaderboard - open it in a browser, it polls every 3 seconds and shows ranked cards with photo, score, tier, metric bars, emotion, and age. The host can delete any card in real time.
+3. `frontend/wall.html` is the live leaderboard: open it in a browser, it polls every 3 seconds and shows ranked cards with photo, score, tier, metric bars, emotion, and age. The host can delete any card in real time.
 
 ---
 
-## Setup
+## 🚀 Setup
 
 ### Prerequisites
 
@@ -82,7 +103,7 @@ aws s3 cp your_photo.jpg s3://participant-photos-<account-id>-eu-west-3/
 
 ---
 
-## Host utilities
+## 🛠️ Host utilities
 
 ```bash
 make build             # Build the host stack
