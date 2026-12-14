@@ -2,10 +2,6 @@
 
 **AWS Looksmax** is a live facial scoring leaderboard built for cloud workshops. Participants upload a selfie, Amazon Rekognition analyzes their face, and a custom algorithm scores them across 6 metrics in real time. Results appear instantly on a shared wall for everyone to see.
 
-![Live leaderboard](assets/leaderboard.png)
-
-<sub>A real run: Amazon Rekognition and the scoring code on AI-generated faces (nobody in them exists).</sub>
-
 ![Architecture diagram](assets/image.png)
 
 ---
